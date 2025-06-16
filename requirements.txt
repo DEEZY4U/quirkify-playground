@@ -1,0 +1,5 @@
+Flask
+Flask-Login
+Flask-SocketIO
+Flask-RESTful
+SQLAlchemy
