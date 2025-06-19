@@ -31,8 +31,10 @@ def load_user(user_id):
 
 from routes import main
 from routes.auth import auth
+from routes.whiteboard import whiteboard
 app.register_blueprint(main)
 app.register_blueprint(auth)
+app.register_blueprint(whiteboard)
 
 with app.app_context():
     db.create_all()

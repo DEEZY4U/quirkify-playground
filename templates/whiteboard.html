@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whiteboard</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f4f4f4;
+        }
+
+        canvas {
+            display: block;
+            border: 1px solid #000;
+            background-color: #fff;
+            margin-top: 10px;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .toolbar button,
+        .toolbar input[type="color"],
+        .toolbar input[type="range"] {
+            padding: 5px;
+            font-size: 16px;
+        }
+
+        .toolbar label {
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <label for="colorPicker">Color:</label>
+        <input type="color" id="colorPicker" value="#000000">
+
+        <label for="lineWidth">Line Width:</label>
+        <input type="range" id="lineWidth" min="1" max="10" value="2">
+
+        <button id="clearButton">Clear</button>
+    </div>
+    <canvas id="whiteboard"></canvas>
+    <script src="static/js/whiteboard.js"></script>
+</body>
+</html>
