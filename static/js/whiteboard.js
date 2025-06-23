@@ -1,3 +1,5 @@
+const socket = io.connect('http://127.0.0.1:5000')
+
 // Get the canvas and its context
 const canvas = document.getElementById('whiteboard');
 const ctx = canvas.getContext('2d');
@@ -10,7 +12,7 @@ const clearButton = document.getElementById('clearButton');
 // Function to resize the canvas to fit the window
 function resizeCanvas() {
     canvas.width = window.innerWidth * 0.9; // 90% of the window width
-    canvas.height = window.innerHeight * 0.8; // 80% of the window height
+    canvas.height = window.innerHeight * 0.9; // 80% of the window height
 }
 
 // Resize the canvas initially
@@ -52,11 +54,33 @@ canvas.addEventListener('mouseout', () => isDrawing = false);
 canvas.addEventListener('mousemove', (e) => {
     if (!isDrawing) return;
 
+    currentX = e.offsetX;
+    currentY = e.offsetY;
+
     ctx.beginPath();
     ctx.moveTo(lastX, lastY);
-    ctx.lineTo(e.offsetX, e.offsetY);
+    ctx.lineTo(currentX, currentY);
     ctx.stroke();
-    [lastX, lastY] = [e.offsetX, e.offsetY];
+
+    socket.emit('draw_line', {
+        startX: lastX,
+        startY: lastY,
+        endX: currentX,
+        endY: currentY,
+        color: ctx.strokeStyle,
+        lineWidth: ctx.lineWidth
+    });
+
+    [lastX, lastY] = [currentX, currentY];
+});
+
+socket.on('draw_line', (data) => {
+    ctx.beginPath();
+    ctx.moveTo(data.startX, data.startY);
+    ctx.lineTo(data.endX, data.endY);
+    ctx.strokeStyle = data.color;
+    ctx.lineWidth = data.lineWidth;
+    ctx.stroke();
 });
 
 // Clear the canvas when the "Clear" button is clicked
