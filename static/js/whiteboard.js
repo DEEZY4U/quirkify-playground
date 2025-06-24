@@ -1,4 +1,18 @@
-const socket = io.connect('http://127.0.0.1:5000')
+const socket = io.connect('http://127.0.0.1:5000');
+
+// Log when socket connects
+socket.on('connect', () => {
+    console.log('Socket connected! Socket ID:', socket.id);
+    // Request the current list of clients after connecting
+    socket.emit('request_clients_update');
+});
+
+// Listen for the list of connected clients
+socket.on('clients_update', (clientList) => {
+    console.log('Connected clients:', clientList);
+    // Optionally, display in the UI
+    // document.getElementById('clientList').textContent = clientList.join(', ');
+});
 
 // Get the canvas and its context
 const canvas = document.getElementById('whiteboard');

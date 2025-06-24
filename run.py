@@ -2,47 +2,70 @@ import sys
 sys.dont_write_bytecode = True
 
 from flask import Flask
-from models import db, bcrypt  # Import database and bcrypt from models/__init__.py
+from models import db, bcrypt
 from flask_login import LoginManager
 from flask_migrate import Migrate
-from flask_socketio import SocketIO
+from flask_socketio import SocketIO, emit
 
-# Initialize Flask app
 app = Flask(__name__)
 
-# App configuration
-app.config['SECRET_KEY'] = 'sauravam'  # Replace with a secure key in production
+app.config['SECRET_KEY'] = 'sauravam'
 app.config["SQLALCHEMY_DATABASE_URI"] = 'sqlite:///app.db'
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
-# Initialize Flask extensions
-db.init_app(app)  # SQLAlchemy
-bcrypt.init_app(app)  # Bcrypt for password encryption
-migrate = Migrate(app, db)  # Flask-Migrate
-socketio = SocketIO(app, cors_allowed_origins="*")  # Flask-SocketIO
-login_manager = LoginManager()  # Flask-Login
+db.init_app(app)
+bcrypt.init_app(app)
+migrate = Migrate(app, db)
+socketio = SocketIO(app, cors_allowed_origins="*")
+login_manager = LoginManager()
 login_manager.init_app(app)
-login_manager.login_view = 'auth.login'  # Redirect to login page if unauthorized
+login_manager.login_view = 'auth.login'
 
-# User loader for Flask-Login
 @login_manager.user_loader
 def load_user(user_id):
-    from models.user import User  # Import the User model
+    from models.user_model import User
     return User.query.get(int(user_id))
 
-# Register blueprints
 from routes import main
 from routes.auth import auth
 from routes.whiteboard import whiteboard
-from routes import socket_events  # Import Socket.IO events
+from routes.board_api import init_api
 app.register_blueprint(main)
 app.register_blueprint(auth)
 app.register_blueprint(whiteboard)
+init_api(app)
 
-# Create database tables if they don't already exist
+from flask import request
+connected_clients = set()
+
+@socketio.on('connect')
+def handle_connect():
+    connected_clients.add(request.sid)
+    print(f"Client connected: {request.sid}")
+    print(f"All connected clients: {connected_clients}")
+    sys.stdout.flush()
+    emit('clients_update', list(connected_clients), broadcast=True)
+
+@socketio.on('disconnect')
+def handle_disconnect():
+    connected_clients.discard(request.sid)
+    print(f"Client disconnected: {request.sid}")
+    print(f"All connected clients: {connected_clients}")
+    sys.stdout.flush()
+    emit('clients_update', list(connected_clients), broadcast=True)
+
+@socketio.on('request_clients_update')
+def handle_request_clients_update():
+    print(f"Client {request.sid} requested clients update.")
+    sys.stdout.flush()
+    emit('clients_update', list(connected_clients))
+
+@socketio.on('draw_line')
+def handle_draw_line(data):
+    emit('draw_line', data, broadcast=True, include_self=True)
+
 with app.app_context():
     db.create_all()
 
-# Run the app with Flask-SocketIO
 if __name__ == '__main__':
     socketio.run(app, debug=True)

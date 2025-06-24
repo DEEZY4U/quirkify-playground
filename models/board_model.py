@@ -1,7 +1,6 @@
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime, timezone
-
-db = SQLAlchemy()
+from models import db
 
 class Board(db.Model):
     __tablename__ = 'boards'
