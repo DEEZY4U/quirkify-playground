@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, request, flash
+from flask import Blueprint, jsonify, render_template, redirect, url_for, request, flash
 from flask_login import login_user, logout_user, login_required
 from models.user_model import db, User
 
@@ -49,6 +49,7 @@ def login():
         user = User.query.filter_by(email=email).first()
 
         if user and user.check_password(password):
+            user.generate_token()
             login_user(user)
             flash('Login successful!', 'success')
             return redirect(url_for('main.home'))
@@ -63,3 +64,22 @@ def logout():
     logout_user()
     flash('You have been logged out.', 'success')
     return redirect(url_for('auth.login'))
+
+@auth.route('/api/login', methods=['POST'])
+def api_login():
+    data = request.get_json()
+    email = data.get('email')
+    password = data.get('password')
+
+    if not email or not password:
+        return jsonify({'error': 'Email and password are required'}), 400
+    
+    user = User.query.filter_by(email=email).first()
+    if user and user.check_password(password):
+        user.generate_token()
+        return jsonify({
+            'message': 'Login successful',
+            'token': user.token
+        }), 200
+    
+    return jsonify({'error': 'Invalid email or password'}), 401
