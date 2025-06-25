@@ -12,8 +12,8 @@ def init_api(app):
 
 class BoardListAPI(Resource):
     @token_required
-    def get(self):
-        boards = Board.query.filter_by(created_by=current_user.id).all()
+    def get(self, user):
+        boards = Board.query.filter_by(created_by=user.id).all()
         return jsonify([{
             'id': board.id,
             'title': board.title,
@@ -23,7 +23,7 @@ class BoardListAPI(Resource):
         } for board in boards])
     
     @token_required
-    def post(self):
+    def post(self, user):
         data = request.get_json()
         if 'title' not in data or not data['title']:
             return {'error': 'Title is required'}, 400
@@ -31,7 +31,7 @@ class BoardListAPI(Resource):
         new_board = Board(
             title = data['title'],
             content = data.get('content', ''),
-            created_by = current_user.id
+            created_by = user.id
         )
         db.session.add(new_board)
         db.session.commit()
@@ -41,16 +41,16 @@ class BoardListAPI(Resource):
                 'id': new_board.id,
                 'title': new_board.title,
                 'content': new_board.content,
-                'created_at': new_board.created_at,
-                'updated_at': new_board.updated_at
+                'created_at': new_board.created_at.isoformat(),
+                'updated_at': new_board.updated_at.isoformat()
             }
         }, 201
     
 class BoardAPI(Resource):
-    @login_required
-    def get(self):
+    @token_required
+    def get(self, user):
         board = Board.query.get(id)
-        if not board or board.created_by != current_user.id:
+        if not board or board.created_by != user.id:
             return {'error': 'Board not found or unauthorized access'}, 404
         
         return {
@@ -61,10 +61,10 @@ class BoardAPI(Resource):
             'updated_at': board.updated_at
         }
     
-    @login_required
-    def put(self, id):
+    @token_required
+    def put(self, id, user):
         board = Board.query.get(id)
-        if not board or board.created_by != current_user.id:
+        if not board or board.created_by != user.id:
             return {'error': 'Board not found or unauthorized access'}, 404
         
         data = request.get_json()
@@ -84,10 +84,10 @@ class BoardAPI(Resource):
             }
         }
     
-    @login_required
-    def delete(self, id):
+    @token_required
+    def delete(self, id, user):
         board = Board.query.get(id)
-        if not board or board.created_by != current_user.id:
+        if not board or board.created_by != user.id:
             return {'error': 'Board not found or unauthorized access'}, 404
         
         db.session.delete(board)
