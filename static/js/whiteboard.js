@@ -1,16 +1,16 @@
+// Establish a connection with the Socket.IO server
 const socket = io.connect('http://127.0.0.1:5000');
 
-// Log when socket connects
+// Log when socket connects and request the list of connected clients
 socket.on('connect', () => {
     console.log('Socket connected! Socket ID:', socket.id);
-    // Request the current list of clients after connecting
     socket.emit('request_clients_update');
 });
 
-// Listen for the list of connected clients
+// Listen for updates about connected clients
 socket.on('clients_update', (clientList) => {
     console.log('Connected clients:', clientList);
-    // Optionally, display in the UI
+    // Update the UI to display the list of connected clients (optional)
     // document.getElementById('clientList').textContent = clientList.join(', ');
 });
 
@@ -22,11 +22,12 @@ const ctx = canvas.getContext('2d');
 const colorPicker = document.getElementById('colorPicker');
 const lineWidthControl = document.getElementById('lineWidth');
 const clearButton = document.getElementById('clearButton');
+const saveButton = document.getElementById('saveButton'); // Save button for persistence
 
 // Function to resize the canvas to fit the window
 function resizeCanvas() {
-    canvas.width = window.innerWidth * 0.9; // 90% of the window width
-    canvas.height = window.innerHeight * 0.9; // 80% of the window height
+    canvas.width = window.innerWidth * 0.9; // Set canvas width to 90% of the window width
+    canvas.height = window.innerHeight * 0.9; // Set canvas height to 90% of the window height
 }
 
 // Resize the canvas initially
@@ -39,9 +40,10 @@ window.addEventListener('resize', resizeCanvas);
 let isDrawing = false;
 let lastX = 0;
 let lastY = 0;
+let drawingData = []; // Stores drawing actions for saving and reloading
 
 // Set the initial drawing styles
-ctx.strokeStyle = colorPicker.value; // Default color
+ctx.strokeStyle = colorPicker.value; // Default stroke color
 ctx.lineWidth = lineWidthControl.value; // Default line width
 
 // Update stroke color when the color picker value changes
@@ -68,27 +70,35 @@ canvas.addEventListener('mouseout', () => isDrawing = false);
 canvas.addEventListener('mousemove', (e) => {
     if (!isDrawing) return;
 
-    currentX = e.offsetX;
-    currentY = e.offsetY;
+    const currentX = e.offsetX;
+    const currentY = e.offsetY;
 
+    // Draw locally
     ctx.beginPath();
     ctx.moveTo(lastX, lastY);
     ctx.lineTo(currentX, currentY);
     ctx.stroke();
 
-    socket.emit('draw_line', {
+    // Save the drawing action for persistence
+    const action = {
         startX: lastX,
         startY: lastY,
         endX: currentX,
         endY: currentY,
         color: ctx.strokeStyle,
         lineWidth: ctx.lineWidth
-    });
+    };
+    drawingData.push(action);
+
+    // Emit the drawing action to other connected clients
+    socket.emit('draw_line', action);
 
     [lastX, lastY] = [currentX, currentY];
 });
 
+// Listen for drawing actions from other clients
 socket.on('draw_line', (data) => {
+    // Draw the action on the canvas
     ctx.beginPath();
     ctx.moveTo(data.startX, data.startY);
     ctx.lineTo(data.endX, data.endY);
@@ -100,4 +110,59 @@ socket.on('draw_line', (data) => {
 // Clear the canvas when the "Clear" button is clicked
 clearButton.addEventListener('click', () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawingData = []; // Clear the saved drawing data
+    socket.emit('clear_canvas'); // Notify other clients to clear their canvas
 });
+
+// Listen for clear canvas event from other clients
+socket.on('clear_canvas', () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+});
+
+// Save the drawing data to the server for persistence
+saveButton.addEventListener('click', () => {
+    const boardId = window.location.pathname.split('/').pop(); // Extract board ID from the URL
+    fetch(`/boards/${boardId}/data`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ drawing_data: JSON.stringify(drawingData) })
+    })
+        .then(response => response.json())
+        .then(data => console.log('Save successful:', data))
+        .catch(error => console.error('Error saving drawing data:', error));
+});
+
+// Load the drawing data from the server when the page loads
+function loadDrawingData() {
+    const boardId = window.location.pathname.split('/').pop(); // Extract board ID from the URL
+    fetch(`/boards/${boardId}/data`, {
+        method: 'GET',
+        headers: {
+            'Authorization': '<your-token-here>' // Replace with the user's token
+        }
+    })
+        .then(response => response.json())
+        .then(data => {
+            drawingData = JSON.parse(data.drawing_data || '[]'); // Parse the saved drawing data
+            redrawCanvas(); // Render the loaded drawing data
+        })
+        .catch(error => console.error('Error loading drawing data:', error));
+}
+
+// Redraw the canvas based on the saved drawing data
+function redrawCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height); // Clear the canvas
+    drawingData.forEach(action => {
+        ctx.beginPath();
+        ctx.moveTo(action.startX, action.startY);
+        ctx.lineTo(action.endX, action.endY);
+        ctx.strokeStyle = action.color;
+        ctx.lineWidth = action.lineWidth;
+        ctx.stroke();
+    });
+}
+
+// Load the drawing data when the page loads
+window.onload = loadDrawingData;

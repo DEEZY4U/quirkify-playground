@@ -30,9 +30,11 @@ from routes import main
 from routes.auth import auth
 from routes.whiteboard import whiteboard
 from routes.board_api import init_api
+from routes.browser_views import browser_views
 app.register_blueprint(main)
 app.register_blueprint(auth)
 app.register_blueprint(whiteboard)
+app.register_blueprint(browser_views)
 init_api(app)
 
 from flask import request

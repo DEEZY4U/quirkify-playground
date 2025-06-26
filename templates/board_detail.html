@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ board.title }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            line-height: 1.6;
+        }
+        a {
+            text-decoration: none;
+            color: #007BFF;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <h1>{{ board.title }}</h1>
+    <p>{{ board.content }}</p>
+    <p><strong>Created At:</strong> {{ board.created_at }}</p>
+    <p><strong>Last Updated At:</strong> {{ board.updated_at }}</p>
+    <a href="/boards">Go Back to Boards List</a>
+</body>
+</html>
