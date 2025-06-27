@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, render_template, redirect, url_for, request, flash
+from flask import Blueprint, jsonify, render_template, redirect, url_for, request, flash, make_response
 from flask_login import login_user, logout_user, login_required
 from models.user_model import db, User
 
@@ -51,8 +51,10 @@ def login():
         if user and user.check_password(password):
             user.generate_token()
             login_user(user)
+            response = make_response(redirect(url_for('browser_views.boards_list')))
+            response.set_cookie('token', user.token, httponly=True, secure=False)
             flash('Login successful!', 'success')
-            return redirect(url_for('main.home'))
+            return redirect(url_for('browser_views.boards_list'))
         else:
             flash('Invalid email or password. Please try again.', 'error')
 

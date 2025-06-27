@@ -24,6 +24,29 @@
         a:hover {
             text-decoration: underline;
         }
+        .form-section {
+            margin-top: 30px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            max-width: 400px;
+        }
+        .form-section input, .form-section textarea {
+            width: 100%;
+            margin-bottom: 10px;
+            padding: 8px;
+        }
+        .form-section button {
+            padding: 8px 16px;
+            background: #007BFF;
+            color: #fff;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .form-section button:hover {
+            background: #0056b3;
+        }
     </style>
 </head>
 <body>
@@ -31,11 +54,19 @@
     <ul>
         {% for board in boards %}
         <li>
-            <a href="/boards/{{ board.id }}">{{ board.title }}</a>
+            <a href="/boards/{{ board.id }}/view">{{ board.title }}</a>
         </li>
         {% else %}
         <p>You have no boards yet.</p>
         {% endfor %}
     </ul>
+    <div class="form-section">
+        <h2>Create New Board</h2>
+        <form method="POST" action="/boards/create">
+            <input type="text" name="title" placeholder="Board Title" required />
+            <textarea name="content" placeholder="Board Description (optional)"></textarea>
+            <button type="submit">Create Board</button>
+        </form>
+    </div>
 </body>
 </html>
