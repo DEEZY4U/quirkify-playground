@@ -3,56 +3,50 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Real-Time Whiteboard</title>
+    <title>{{ board.title if board else 'Whiteboard' }}</title>
     <style>
         body {
-            margin: 0;
-            padding: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background-color: #f4f4f4;
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            line-height: 1.6;
         }
-
-        canvas {
+        #whiteboard {
+            border: 1px solid #ccc;
+            background: #fff;
             display: block;
-            border: 1px solid #000;
-            background-color: #fff;
-            margin-top: 10px;
+            margin-bottom: 20px;
         }
-
         .toolbar {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-            margin-top: 10px;
+            margin-bottom: 10px;
         }
-
-        .toolbar button,
-        .toolbar input[type="color"],
-        .toolbar input[type="range"] {
-            padding: 5px;
-            font-size: 16px;
+        .toolbar input[type="color"], .toolbar input[type="range"] {
+            margin-right: 10px;
         }
-
-        .toolbar label {
-            font-size: 14px;
+        .toolbar button {
+            margin-right: 10px;
+            padding: 6px 12px;
+            background: #007BFF;
+            color: #fff;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .toolbar button:hover {
+            background: #0056b3;
         }
     </style>
 </head>
 <body>
+    <h1>{{ board.title if board else 'Whiteboard' }}</h1>
     <div class="toolbar">
-        <label for="colorPicker">Color:</label>
         <input type="color" id="colorPicker" value="#000000">
-
-        <label for="lineWidth">Line Width:</label>
         <input type="range" id="lineWidth" min="1" max="10" value="2">
-        <button id="saveButton">Save</button>
         <button id="clearButton">Clear</button>
+        <button id="saveButton">Save</button>
+        <a href="/boards/view">Back to Boards List</a>
     </div>
-    <canvas id="whiteboard"></canvas>
-    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+    <canvas id="whiteboard" width="800" height="600"></canvas>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <script src="/static/js/whiteboard.js"></script>
 </body>
 </html>

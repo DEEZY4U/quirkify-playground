@@ -107,21 +107,55 @@ socket.on('draw_line', (data) => {
     ctx.stroke();
 });
 
+// Listen for clear canvas event from other clients
+socket.on('clear_canvas', (data) => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawingData = [];
+    // If boardId and data && data.persist, clear persisted data as well
+    if (data && data.persist) {
+        const boardId = getBoardIdFromPath();
+        if (boardId) {
+            fetch(`/boards/${boardId}/data`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ drawing_data: JSON.stringify([]) })
+            });
+        }
+    }
+});
+
 // Clear the canvas when the "Clear" button is clicked
 clearButton.addEventListener('click', () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawingData = []; // Clear the saved drawing data
-    socket.emit('clear_canvas'); // Notify other clients to clear their canvas
+    drawingData = [];
+    socket.emit('clear_canvas', { persist: true }); // Notify other clients to clear and persist
+    // Also clear persisted data for this board
+    const boardId = getBoardIdFromPath();
+    if (boardId) {
+        fetch(`/boards/${boardId}/data`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ drawing_data: JSON.stringify([]) })
+        });
+    }
 });
 
-// Listen for clear canvas event from other clients
-socket.on('clear_canvas', () => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-});
+// Utility function to robustly extract board ID from URL
+function getBoardIdFromPath() {
+    // Matches /boards/<id>/view
+    const match = window.location.pathname.match(/\/boards\/(\d+)\/view/);
+    return match ? match[1] : null;
+}
 
 // Save the drawing data to the server for persistence
 saveButton.addEventListener('click', () => {
-    const boardId = window.location.pathname.split('/').pop(); // Extract board ID from the URL
+    const boardId = getBoardIdFromPath();
+    console.log('Current pathname:', window.location.pathname);
+    console.log('Extracted boardId:', boardId);
+    if (!boardId) {
+        console.error('Board ID not found in URL.');
+        return;
+    }
     fetch(`/boards/${boardId}/data`, {
         method: 'PUT',
         headers: {
@@ -136,12 +170,15 @@ saveButton.addEventListener('click', () => {
 
 // Load the drawing data from the server when the page loads
 function loadDrawingData() {
-    const boardId = window.location.pathname.split('/').pop(); // Extract board ID from the URL
+    const boardId = getBoardIdFromPath();
+    console.log('Current pathname:', window.location.pathname);
+    console.log('Extracted boardId:', boardId);
+    if (!boardId) {
+        console.error('Board ID not found in URL.');
+        return;
+    }
     fetch(`/boards/${boardId}/data`, {
-        method: 'GET',
-        headers: {
-            'Authorization': '<your-token-here>' // Replace with the user's token
-        }
+        method: 'GET'
     })
         .then(response => response.json())
         .then(data => {

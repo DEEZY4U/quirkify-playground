@@ -7,20 +7,23 @@ from utils.auth import token_required
 
 def init_api(app):
     api = Api(app)
-    api.add_resource(BoardListAPI, '/boards')
-    api.add_resource(BoardAPI, '/boards/<int:id>')
+    api.add_resource(BoardListAPI, '/api/boards')
+    api.add_resource(BoardAPI, '/api/boards/<int:id>')
+    api.add_resource(BoardDataAPI, '/api/boards/<int:id>/data')
 
 class BoardListAPI(Resource):
     @token_required
     def get(self, user):
         boards = Board.query.filter_by(created_by=user.id).all()
-        return jsonify([{
+        response = [{
             'id': board.id,
             'title': board.title,
             'content': board.content,
-            'created_at': board.created_at,
-            'updated_at': board.updated_at
-        } for board in boards])
+            'created_at': board.created_at.isoformat() if board.created_at else None,
+            'updated_at': board.updated_at.isoformat() if board.updated_at else None
+        } for board in boards]
+        return response, 200
+
     
     @token_required
     def post(self, user):
@@ -48,7 +51,7 @@ class BoardListAPI(Resource):
     
 class BoardAPI(Resource):
     @token_required
-    def get(self, user):
+    def get(self, id, user):
         board = Board.query.get(id)
         if not board or board.created_by != user.id:
             return {'error': 'Board not found or unauthorized access'}, 404
@@ -57,9 +60,9 @@ class BoardAPI(Resource):
             'id': board.id,
             'title': board.title,
             'content': board.content,
-            'created_at': board.created_at,
-            'updated_at': board.updated_at
-        }
+            'created_at': board.created_at.isoformat(),
+            'updated_at': board.updated_at.isoformat()
+        }, 200
     
     @token_required
     def put(self, id, user):
@@ -71,7 +74,7 @@ class BoardAPI(Resource):
         if 'title' in data:
             board.title = data['title']
         if 'content' in data:
-            board.title = data['content']
+            board.content = data['content']
         db.session.commit()
         return {
             'message': 'Board updated successfully',
@@ -79,8 +82,8 @@ class BoardAPI(Resource):
                 'id': board.id,
                 'title': board.title,
                 'content': board.content,
-                'created_at': board.created_at,
-                'updated_at': board.updated_at
+                'created_at': board.created_at.isoformat(),
+                'updated_at': board.updated_at.isoformat()
             }
         }
     
@@ -93,3 +96,30 @@ class BoardAPI(Resource):
         db.session.delete(board)
         db.session.commit()
         return {'message': 'Board deleted successfully'}
+
+class BoardDataAPI(Resource):
+    @token_required
+    def get(self, id, user):
+        board = Board.query.get(id)
+        if not board or board.created_by != user.id:
+            return {'error': 'Board not found or unauthorized access'}, 404
+        
+        return {
+            'id': board.id,
+            'drawing_data': board.drawing_data
+        }, 200
+    
+    @token_required
+    def post(self, id, user):
+        board = Board.query.get(id)
+        if not board or board.created_by != user.id:
+            return {'error': 'Board not found or unathorized access'}, 404
+        
+        data = request.get_json()
+        if 'drawing_data' not in data:
+            return {'error': 'Missing drawing_data field'}, 400
+        
+        board.drawing_data = data['drawing_data']
+        db.session.commit()
+
+        return {'message': 'Drawing Data saved successfully'}, 200
