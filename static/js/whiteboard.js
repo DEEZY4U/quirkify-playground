@@ -124,6 +124,30 @@ socket.on('clear_canvas', (data) => {
     }
 });
 
+// Get chat-related elements
+const chatMessages = document.getElementById('chat-messages');
+const chatForm = document.getElementById('chat-form');
+const chatInput = document.getElementById('chat-input');
+
+// Listen for new chat messages from the server
+socket.on('chat_message', (data) => {
+    const messageElement = document.createElement('div');
+    messageElement.textContent = `[${data.timestamp}] ${data.username}: ${data.message}`;
+    chatMessages.appendChild(messageElement);
+    chatMessages.scrollTop = chatMessages.scrollHeight; // Auto-scroll to the latest message
+});
+
+// Send chat message when the form is submitted
+chatForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const message = chatInput.value.trim();
+    if (message) {
+        socket.emit('chat_message', { message }); // Emit the chat message
+        chatInput.value = ''; // Clear the input field
+    }
+});
+
+
 // Clear the canvas when the "Clear" button is clicked
 clearButton.addEventListener('click', () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
