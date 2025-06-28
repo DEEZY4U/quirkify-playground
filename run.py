@@ -66,6 +66,17 @@ def handle_request_clients_update():
 def handle_draw_line(data):
     emit('draw_line', data, broadcast=True, include_self=True)
 
+from flask_login import current_user
+from datetime import datetime
+
+@socketio.on('chat_message')
+def handle_chat_message(data):
+    emit('chat_message', {
+        'username': current_user.username if current_user.is_authenticated else 'Anonymous',
+        'message': data['message'],
+        'timestamp': datetime.now().strftime('%H:%M:%S')
+    }, broadcast=True)
+
 with app.app_context():
     db.create_all()
 
