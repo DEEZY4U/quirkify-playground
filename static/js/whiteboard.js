@@ -24,17 +24,20 @@ const lineWidthControl = document.getElementById('lineWidth');
 const clearButton = document.getElementById('clearButton');
 const saveButton = document.getElementById('saveButton'); // Save button for persistence
 
-// Function to resize the canvas to fit the window
+// Function to resize the canvas to fit the container
 function resizeCanvas() {
-    canvas.width = window.innerWidth * 0.9; // Set canvas width to 90% of the window width
-    canvas.height = window.innerHeight * 0.9; // Set canvas height to 90% of the window height
+    // Get the actual display size of the canvas
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width;
+    canvas.height = rect.height;
 }
 
-// Resize the canvas initially
+// Resize the canvas initially and on window resize
 resizeCanvas();
-
-// Re-adjust the canvas size when the window is resized
-window.addEventListener('resize', resizeCanvas);
+window.addEventListener('resize', () => {
+    resizeCanvas();
+    redrawCanvas(); // Redraw after resizing
+});
 
 // Variables for drawing
 let isDrawing = false;
@@ -131,6 +134,9 @@ const chatInput = document.getElementById('chat-input');
 
 // Listen for new chat messages from the server
 socket.on('chat_message', (data) => {
+    // Only display messages for the current board
+    const boardId = getBoardIdFromPath();
+    if (data.boardId && data.boardId !== boardId) return;
     const messageElement = document.createElement('div');
     messageElement.textContent = `[${data.timestamp}] ${data.username}: ${data.message}`;
     chatMessages.appendChild(messageElement);
@@ -142,8 +148,9 @@ chatForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const message = chatInput.value.trim();
     if (message) {
-        socket.emit('chat_message', { message }); // Emit the chat message
-        chatInput.value = ''; // Clear the input field
+        const boardId = getBoardIdFromPath();
+        socket.emit('chat_message', { message, boardId }); // Emit the chat message with boardId
+        chatInput.value = '';
     }
 });
 

@@ -2,6 +2,13 @@ from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime, timezone
 from models import db
 
+# Association table for board sharing
+board_user_association = db.Table(
+    'board_user_association',
+    db.Column('board_id', db.Integer, db.ForeignKey('boards.id'), primary_key=True),
+    db.Column('user_id', db.Integer, db.ForeignKey('users.id'), primary_key=True)
+)
+
 class Board(db.Model):
     __tablename__ = 'boards'
 
@@ -17,6 +24,9 @@ class Board(db.Model):
 
     # Relationship to allow easy access to the user
     user = db.relationship('User', backref='boards')
+
+    # New: users with whom this board is shared (including owner)
+    shared_with = db.relationship('User', secondary=board_user_association, back_populates='shared_boards')
 
     def __repr__(self):
         return f'<Board {self.title}>'

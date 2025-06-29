@@ -4,6 +4,7 @@ from flask_login import UserMixin
 from flask_bcrypt import Bcrypt
 import binascii
 from models import db
+from models.board_model import board_user_association
 
 bcrypt = Bcrypt()
 
@@ -15,6 +16,9 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String, nullable=False)
     token = db.Column(db.String(128), unique=True, nullable=True)
+
+    # New: boards shared with this user (including owned)
+    shared_boards = db.relationship('Board', secondary=board_user_association, back_populates='shared_with')
 
     def set_password(self, password):
         """Set password using bcrypt hashing."""

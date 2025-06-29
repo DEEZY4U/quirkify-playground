@@ -7,43 +7,78 @@
     <style>
         html, body {
             height: 100%;
+            width: 100%;
             margin: 0;
             padding: 0;
         }
         body {
             font-family: Arial, sans-serif;
-            margin: 0;
-            display: flex;
-            height: 100vh;
-            min-height: 0;
-        }
-        #whiteboard-container {
-            flex: 3;
             display: flex;
             flex-direction: column;
-            padding: 20px;
-            min-width: 0;
             height: 100vh;
+            background: #f5f6fa;
+        }
+
+        /* Top Section (12%) */
+        .top-bar {
+            height: 12%; /* Top bar takes 12% of the screen height */
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 8px 2%; /* Reduced side padding */
+            background: #ffffff;
+            border-bottom: 1px solid #e0e0e0;
             box-sizing: border-box;
         }
-        #whiteboard {
-            flex: 1;
-            border: 1px solid #ccc;
-            background: #fff;
-            margin-bottom: 10px;
-            width: 100%;
-            height: 100%;
-            display: block;
-            box-sizing: border-box;
+
+        /* First Row - Board Title and Access Controls */
+        .top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
         }
+
+        .board-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .access-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .access-controls form {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .access-controls ul {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            gap: 8px;
+            list-style: none;
+            font-size: 0.9em;
+        }
+
+        /* Second Row - Toolbar */
         .toolbar {
-            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
-        .toolbar input[type="color"], .toolbar input[type="range"] {
+
+        .toolbar input[type="color"],
+        .toolbar input[type="range"] {
             margin-right: 10px;
         }
+
         .toolbar button {
-            margin-right: 10px;
             padding: 6px 12px;
             background: #007BFF;
             color: #fff;
@@ -51,37 +86,68 @@
             border-radius: 3px;
             cursor: pointer;
         }
+
         .toolbar button:hover {
             background: #0056b3;
         }
-        #chat-container {
-            flex: 1;
-            width: 300px;
-            border-left: 1px solid #ccc;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            min-width: 0;
+
+        .toolbar a {
+            text-decoration: none;
+            color: #007BFF;
+            font-weight: bold;
         }
-        #chat-messages {
-            flex: 1;
-            padding: 10px;
-            overflow-y: auto;
-            min-height: 0;
-            max-height: calc(100vh - 60px);
+
+        /* Main Content (88%) - Whiteboard and Chat */
+        .main-content {
+            height: 88%; /* Remaining 88% for the whiteboard and chat */
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 2%; /* Add padding for spacing */
             box-sizing: border-box;
         }
+
+        #whiteboard {
+            width: 75%; /* Widened canvas */
+            border: 1px solid #ccc;
+            border-radius: 16px; /* Rounded corners */
+            background: #fff;
+            display: block;
+            margin-right: 10px; /* Spacing between canvas and chat */
+            box-sizing: border-box;
+            height: 100%; /* Full height */
+            padding: 10px; /* Add padding inside the canvas */
+        }
+
+        #chat-container {
+            width: 22%; /* Chat container width */
+            background: #fff;
+            border-radius: 16px; /* Rounded corners */
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1), 0 1.5px 4px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            height: 96.5%; /* Full height matching the canvas */
+            padding: 10px; /* Add padding inside the chat container */
+        }
+
+        #chat-messages {
+            flex: 1;
+            overflow-y: auto; /* Enable scrolling for messages */
+            box-sizing: border-box;
+        }
+
         #chat-form {
             display: flex;
-            padding: 10px;
-            border-top: 1px solid #ccc;
+            padding: 10px 0;
+            border-top: 1px solid #eee;
             background: #fafafa;
         }
+
         #chat-input {
             flex: 1;
             padding: 8px;
-            min-width: 0;
         }
+
         #send-button {
             padding: 8px 16px;
             background: #007BFF;
@@ -90,25 +156,51 @@
             cursor: pointer;
             border-radius: 3px;
         }
+
+        /* Responsive Design */
         @media (max-width: 900px) {
-            body {
+            .main-content {
                 flex-direction: column;
             }
-            #whiteboard-container, #chat-container {
-                width: 100vw;
-                height: 50vh;
-                min-width: 0;
+
+            #whiteboard {
+                width: 100%;
+                height: 50%; /* Canvas takes 50% of the height */
+                margin-right: 0; /* Remove spacing in stacked layout */
             }
+
             #chat-container {
-                border-left: none;
-                border-top: 1px solid #ccc;
+                width: 100%;
+                height: 50%; /* Chat takes 50% of the height */
+                margin-top: 16px;
+                border-radius: 16px;
             }
         }
     </style>
 </head>
 <body>
-    <div id="whiteboard-container">
-        <h1>{{ board.title if board else 'Whiteboard' }}</h1>
+    <!-- Top Bar (12%) -->
+    <div class="top-bar">
+        <!-- First Row -->
+        <div class="top-row">
+            <span class="board-title">{{ board.title if board else 'Whiteboard' }}</span>
+            <div class="access-controls">
+                <form method="POST" action="/boards/{{ board.id }}/share">
+                    <input type="text" name="username_or_email" placeholder="Share with username or email" required>
+                    <button type="submit">Share</button>
+                </form>
+                <div>
+                    <strong>Users with access:</strong>
+                    <ul>
+                        {% for user in users_with_access %}
+                        <li>{{ user.username }}{% if user.id == board.created_by %} (Owner){% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Second Row -->
         <div class="toolbar">
             <input type="color" id="colorPicker" value="#000000">
             <input type="range" id="lineWidth" min="1" max="10" value="2">
@@ -116,15 +208,20 @@
             <button id="saveButton">Save</button>
             <a href="/boards/view">Back to Boards List</a>
         </div>
+    </div>
+
+    <!-- Main Content (88%) -->
+    <div class="main-content">
         <canvas id="whiteboard"></canvas>
+        <div id="chat-container">
+            <div id="chat-messages"></div>
+            <form id="chat-form">
+                <input type="text" id="chat-input" placeholder="Type a message..." required>
+                <button type="submit" id="send-button">Send</button>
+            </form>
+        </div>
     </div>
-    <div id="chat-container">
-        <div id="chat-messages"></div>
-        <form id="chat-form">
-            <input type="text" id="chat-input" placeholder="Type a message..." required>
-            <button type="submit" id="send-button">Send</button>
-        </form>
-    </div>
+
     <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <script src="/static/js/whiteboard.js"></script>
 </body>
