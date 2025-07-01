@@ -45,6 +45,10 @@ let lastX = 0;
 let lastY = 0;
 let drawingData = []; // Stores drawing actions for saving and reloading
 
+// Undo/Redo stacks
+let undoStack = [];
+let redoStack = [];
+
 // Set the initial drawing styles
 ctx.strokeStyle = colorPicker.value; // Default stroke color
 ctx.lineWidth = lineWidthControl.value; // Default line width
@@ -70,6 +74,12 @@ canvas.addEventListener('mouseup', () => isDrawing = false);
 canvas.addEventListener('mouseout', () => isDrawing = false);
 
 // Draw on the canvas
+function pushDrawingAction(action) {
+    drawingData.push(action);
+    undoStack.push(action);
+    redoStack = [];
+}
+
 canvas.addEventListener('mousemove', (e) => {
     if (!isDrawing) return;
 
@@ -91,7 +101,7 @@ canvas.addEventListener('mousemove', (e) => {
         color: ctx.strokeStyle,
         lineWidth: ctx.lineWidth
     };
-    drawingData.push(action);
+    pushDrawingAction(action);
 
     // Emit the drawing action to other connected clients
     socket.emit('draw_line', action);
@@ -213,7 +223,9 @@ function loadDrawingData() {
     })
         .then(response => response.json())
         .then(data => {
-            drawingData = JSON.parse(data.drawing_data || '[]'); // Parse the saved drawing data
+            drawingData = JSON.parse(data.drawing_data || '[]');
+            undoStack = [...drawingData];
+            redoStack = [];
             redrawCanvas(); // Render the loaded drawing data
         })
         .catch(error => console.error('Error loading drawing data:', error));
@@ -232,5 +244,89 @@ function redrawCanvas() {
     });
 }
 
+// User presence tracking
+function getCurrentUsername() {
+    // Try to get username from a meta tag or fallback
+    const meta = document.querySelector('meta[name="current-username"]');
+    return meta ? meta.getAttribute('content') : 'Anonymous';
+}
+
+function joinBoardPresence() {
+    const boardId = getBoardIdFromPath();
+    const username = getCurrentUsername();
+    if (boardId && username) {
+        socket.emit('join_board', { boardId, username });
+    }
+}
+
+function leaveBoardPresence() {
+    const boardId = getBoardIdFromPath();
+    if (boardId) {
+        socket.emit('leave_board', { boardId });
+    }
+}
+
+window.addEventListener('DOMContentLoaded', joinBoardPresence);
+window.addEventListener('beforeunload', leaveBoardPresence);
+
+// Listen for both board_users_update and active_users events for maximum compatibility
+function renderActiveUsers(userList) {
+    const userListElem = document.getElementById('active-users-list');
+    if (userListElem) {
+        userListElem.innerHTML = '';
+        const currentUsername = getCurrentUsername();
+        const uniqueUsers = Array.from(new Set([...(userList || []), currentUsername]));
+        uniqueUsers.forEach(username => {
+            const li = document.createElement('li');
+            li.textContent = username;
+            if (username === currentUsername) {
+                li.style.background = '#b3e6b3';
+                li.style.fontWeight = 'bold';
+                li.title = 'You';
+            }
+            userListElem.appendChild(li);
+        });
+    }
+}
+
+socket.on('board_users_update', renderActiveUsers);
+socket.on('active_users', renderActiveUsers);
+
 // Load the drawing data when the page loads
 window.onload = loadDrawingData;
+
+// Undo/Redo button elements
+let undoButton = document.getElementById('undoButton');
+let redoButton = document.getElementById('redoButton');
+if (!undoButton) {
+    undoButton = document.createElement('button');
+    undoButton.id = 'undoButton';
+    undoButton.textContent = 'Undo';
+    undoButton.style.marginLeft = '8px';
+    document.querySelector('.toolbar').appendChild(undoButton);
+}
+if (!redoButton) {
+    redoButton = document.createElement('button');
+    redoButton.id = 'redoButton';
+    redoButton.textContent = 'Redo';
+    redoButton.style.marginLeft = '4px';
+    document.querySelector('.toolbar').appendChild(redoButton);
+}
+
+undoButton.addEventListener('click', () => {
+    if (undoStack.length === 0) return;
+    const action = undoStack.pop();
+    redoStack.push(action);
+    drawingData = drawingData.filter(a => a !== action);
+    redrawCanvas();
+    // Optionally, broadcast undo to others (not implemented for simplicity)
+});
+
+redoButton.addEventListener('click', () => {
+    if (redoStack.length === 0) return;
+    const action = redoStack.pop();
+    drawingData.push(action);
+    undoStack.push(action);
+    redrawCanvas();
+    // Optionally, broadcast redo to others (not implemented for simplicity)
+});

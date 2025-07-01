@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ board.title if board else 'Whiteboard' }}</title>
+    <meta name="current-username" content="{{ current_user.username }}">
     <style>
         html, body {
             height: 100%;
@@ -21,49 +22,75 @@
 
         /* Top Section (12%) */
         .top-bar {
-            height: 12%; /* Top bar takes 12% of the screen height */
+            height: auto;
+            min-height: 60px;
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
-            padding: 8px 2%; /* Reduced side padding */
-            background: #ffffff;
+            padding: 12px 2%;
+            background: #fff;
             border-bottom: 1px solid #e0e0e0;
             box-sizing: border-box;
         }
 
-        /* First Row - Board Title and Access Controls */
         .top-row {
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            margin-bottom: 8px;
+            justify-content: space-between;
+            gap: 18px;
         }
 
+        /* First Row - Board Title and Access Controls */
         .board-title {
             font-size: 1.5em;
             font-weight: bold;
-            margin: 0;
+            margin: 0 18px 0 0;
+            white-space: nowrap;
         }
 
         .access-controls {
             display: flex;
             align-items: center;
-            gap: 16px;
+            gap: 12px;
         }
 
         .access-controls form {
             display: flex;
             align-items: center;
             gap: 6px;
+            margin: 0;
         }
 
-        .access-controls ul {
-            margin: 0;
+        /* Active Users Box */
+        .active-users-box {
+            background: #f7f7fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 0.98em;
+            max-width: 320px;
+            display: flex;
+            align-items: center;
+            overflow-x: auto;
+            min-width: 160px;
+            margin-left: 0;
+        }
+        .active-users-box strong {
+            margin-right: 6px;
+        }
+        .active-users-box ul {
+            margin: 0 0 0 6px;
             padding: 0;
             display: flex;
             gap: 8px;
             list-style: none;
-            font-size: 0.9em;
+            white-space: nowrap;
+        }
+        .active-users-box li {
+            background: #e3eaff;
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-weight: 500;
+            color: #2a3a5e;
         }
 
         /* Second Row - Toolbar */
@@ -71,6 +98,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
+            margin-left: 18px;
         }
 
         .toolbar input[type="color"],
@@ -181,31 +209,26 @@
 <body>
     <!-- Top Bar (12%) -->
     <div class="top-bar">
-        <!-- First Row -->
-        <div class="top-row">
+        <div class="top-row" style="display: flex; align-items: center; gap: 18px;">
             <span class="board-title">{{ board.title if board else 'Whiteboard' }}</span>
-            <div class="access-controls">
-                <form method="POST" action="/boards/{{ board.id }}/share">
-                    <input type="text" name="username_or_email" placeholder="Share with username or email" required>
-                    <button type="submit">Share</button>
-                </form>
-                <div>
-                    <strong>Users with access:</strong>
-                    <ul>
-                        {% for user in users_with_access %}
-                        <li>{{ user.username }}{% if user.id == board.created_by %} (Owner){% endif %}</li>
-                        {% endfor %}
-                    </ul>
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <div class="active-users-box" style="min-width: 160px; max-width: 320px; margin-left: 0;">
+                    <strong>Active:</strong>
+                    <ul id="active-users-list" style="margin: 0 0 0 6px; padding: 0; display: flex; gap: 8px; list-style: none; flex-wrap: wrap;"></ul>
                 </div>
+                <form method="POST" action="/boards/{{ board.id }}/share" style="display: flex; align-items: center; gap: 8px; margin: 0;">
+                    <input type="text" name="username_or_email" placeholder="Share with username or email" required style="padding: 6px 10px; border-radius: 5px; border: 1px solid #ccc; font-size: 1em;">
+                    <button type="submit" style="padding: 6px 14px; background: #007BFF; color: #fff; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;">Share</button>
+                </form>
             </div>
         </div>
-
-        <!-- Second Row -->
         <div class="toolbar">
             <input type="color" id="colorPicker" value="#000000">
             <input type="range" id="lineWidth" min="1" max="10" value="2">
             <button id="clearButton">Clear</button>
             <button id="saveButton">Save</button>
+            <button id="undoButton">Undo</button>
+            <button id="redoButton">Redo</button>
             <a href="/boards/view">Back to Boards List</a>
         </div>
     </div>
@@ -224,5 +247,11 @@
 
     <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <script src="/static/js/whiteboard.js"></script>
+    <script>
+    // Use the socket from whiteboard.js for all board presence logic
+    // (Do not create a new socket here)
+    // All board presence events and listeners are handled in whiteboard.js
+    // Remove duplicate socket logic from this file to avoid conflicts
+    </script>
 </body>
 </html>
