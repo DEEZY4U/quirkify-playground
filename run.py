@@ -5,7 +5,7 @@ from flask import Flask
 from models import db, bcrypt
 from flask_login import LoginManager
 from flask_migrate import Migrate
-from flask_socketio import SocketIO, emit
+from flask_socketio import SocketIO, emit, join_room, leave_room
 
 app = Flask(__name__)
 
@@ -50,8 +50,15 @@ def handle_connect():
 
 @socketio.on('disconnect')
 def handle_disconnect():
-    connected_clients.discard(request.sid)
-    print(f"Client disconnected: {request.sid}")
+    sid = request.sid
+    # Remove user from all boards they were in
+    for board_id in list(board_active_users.keys()):
+        if sid in board_active_users[board_id]:
+            del board_active_users[board_id][sid]
+            # Use 'active_users' event for consistency
+            emit('active_users', list(board_active_users[board_id].values()), room=board_id)
+    connected_clients.discard(sid)
+    print(f"Client disconnected: {sid}")
     print(f"All connected clients: {connected_clients}")
     sys.stdout.flush()
     emit('clients_update', list(connected_clients), broadcast=True)
@@ -68,14 +75,55 @@ def handle_draw_line(data):
 
 from flask_login import current_user
 from datetime import datetime
+from models.board_model import Board
+
+# Track which users are present on which board
+board_active_users = {}  # {board_id: {sid: username}}
+
+@socketio.on('join_board')
+def handle_join_board(data):
+    board_id = str(data.get('board_id') or data.get('boardId'))  # Accept both keys
+    username = data.get('username', 'Anonymous')
+    if not board_id:
+        return
+    sid = request.sid
+    if board_id not in board_active_users:
+        board_active_users[board_id] = {}
+    board_active_users[board_id][sid] = username
+    join_room(board_id, sid=sid)
+    # Always emit the current list to the joining user and the room
+    emit('active_users', list(board_active_users[board_id].values()), room=board_id)
+    emit('active_users', list(board_active_users[board_id].values()), to=sid)
+
+@socketio.on('leave_board')
+def handle_leave_board(data):
+    board_id = str(data.get('board_id') or data.get('boardId'))
+    sid = request.sid
+    if board_id in board_active_users and sid in board_active_users[board_id]:
+        del board_active_users[board_id][sid]
+        emit('active_users', list(board_active_users[board_id].values()), room=board_id)
+    leave_room(board_id, sid=sid)
 
 @socketio.on('chat_message')
 def handle_chat_message(data):
+    board_id = data.get('boardId')
+    if not board_id:
+        return
+    board = Board.query.get(int(board_id))
+    if not board or current_user not in board.shared_with:
+        return  # Only allow chat if user has access
     emit('chat_message', {
         'username': current_user.username if current_user.is_authenticated else 'Anonymous',
         'message': data['message'],
-        'timestamp': datetime.now().strftime('%H:%M:%S')
+        'timestamp': datetime.now().strftime('%H:%M:%S'),
+        'boardId': str(board_id)
     }, broadcast=True)
+
+@socketio.on('get_active_users')
+def handle_get_active_users(data):
+    board_id = str(data.get('board_id') or data.get('boardId'))
+    if board_id in board_active_users:
+        emit('active_users', list(board_active_users[board_id].values()), to=request.sid)
 
 with app.app_context():
     db.create_all()
