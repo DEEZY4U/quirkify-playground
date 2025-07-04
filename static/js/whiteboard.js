@@ -49,6 +49,12 @@ let drawingData = []; // Stores drawing actions for saving and reloading
 let undoStack = [];
 let redoStack = [];
 
+// Maintain a mapping of actions to users
+let userActions = {}; // { userId: [action1, action2, ...] }
+
+// Maintain separate undo/redo stacks for each user
+let userUndoRedoStacks = {}; // { userId: { undoStack: [], redoStack: [] } }
+
 // Set the initial drawing styles
 ctx.strokeStyle = colorPicker.value; // Default stroke color
 ctx.lineWidth = lineWidthControl.value; // Default line width
@@ -73,13 +79,16 @@ canvas.addEventListener('mousedown', (e) => {
 canvas.addEventListener('mouseup', () => isDrawing = false);
 canvas.addEventListener('mouseout', () => isDrawing = false);
 
-// Draw on the canvas
-function pushDrawingAction(action) {
-    drawingData.push(action);
-    undoStack.push(action);
-    redoStack = [];
+// Push drawing action with user tracking
+function pushDrawingAction(action, userId) {
+    if (!userUndoRedoStacks[userId]) {
+        userUndoRedoStacks[userId] = { undoStack: [], redoStack: [] };
+    }
+    userUndoRedoStacks[userId].undoStack.push(action);
+    userUndoRedoStacks[userId].redoStack = []; // Clear redo stack on new action
 }
 
+// Draw on the canvas
 canvas.addEventListener('mousemove', (e) => {
     if (!isDrawing) return;
 
@@ -101,7 +110,7 @@ canvas.addEventListener('mousemove', (e) => {
         color: ctx.strokeStyle,
         lineWidth: ctx.lineWidth
     };
-    pushDrawingAction(action);
+    pushDrawingAction(action, socket.id);
 
     // Emit the drawing action to other connected clients
     socket.emit('draw_line', action);
@@ -231,18 +240,45 @@ function loadDrawingData() {
         .catch(error => console.error('Error loading drawing data:', error));
 }
 
-// Redraw the canvas based on the saved drawing data
-function redrawCanvas() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height); // Clear the canvas
-    drawingData.forEach(action => {
+// Eraser tool logic
+const eraserButton = document.getElementById('eraserButton');
+const eraserSizeControl = document.getElementById('eraserSize');
+let isErasing = false;
+
+eraserButton.addEventListener('click', () => {
+    isErasing = !isErasing;
+    eraserButton.textContent = isErasing ? 'Stop Erasing' : 'Eraser';
+});
+
+canvas.addEventListener('mousemove', (e) => {
+    if (!isDrawing && !isErasing) return;
+    const currentX = e.offsetX;
+    const currentY = e.offsetY;
+    if (isErasing) {
+        const eraserSize = parseInt(eraserSizeControl.value, 10) || 20;
+        ctx.clearRect(currentX - eraserSize / 2, currentY - eraserSize / 2, eraserSize, eraserSize);
+        socket.emit('erase_line', { x: currentX, y: currentY, size: eraserSize });
+    } else {
         ctx.beginPath();
-        ctx.moveTo(action.startX, action.startY);
-        ctx.lineTo(action.endX, action.endY);
-        ctx.strokeStyle = action.color;
-        ctx.lineWidth = action.lineWidth;
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(currentX, currentY);
         ctx.stroke();
-    });
-}
+        const action = {
+            startX: lastX,
+            startY: lastY,
+            endX: currentX,
+            endY: currentY,
+            color: ctx.strokeStyle,
+            lineWidth: ctx.lineWidth
+        };
+        socket.emit('draw_line', action);
+    }
+    [lastX, lastY] = [currentX, currentY];
+});
+
+socket.on('erase_line', (data) => {
+    ctx.clearRect(data.x - data.size / 2, data.y - data.size / 2, data.size, data.size);
+});
 
 // User presence tracking
 function getCurrentUsername() {
@@ -294,39 +330,3 @@ socket.on('active_users', renderActiveUsers);
 
 // Load the drawing data when the page loads
 window.onload = loadDrawingData;
-
-// Undo/Redo button elements
-let undoButton = document.getElementById('undoButton');
-let redoButton = document.getElementById('redoButton');
-if (!undoButton) {
-    undoButton = document.createElement('button');
-    undoButton.id = 'undoButton';
-    undoButton.textContent = 'Undo';
-    undoButton.style.marginLeft = '8px';
-    document.querySelector('.toolbar').appendChild(undoButton);
-}
-if (!redoButton) {
-    redoButton = document.createElement('button');
-    redoButton.id = 'redoButton';
-    redoButton.textContent = 'Redo';
-    redoButton.style.marginLeft = '4px';
-    document.querySelector('.toolbar').appendChild(redoButton);
-}
-
-undoButton.addEventListener('click', () => {
-    if (undoStack.length === 0) return;
-    const action = undoStack.pop();
-    redoStack.push(action);
-    drawingData = drawingData.filter(a => a !== action);
-    redrawCanvas();
-    // Optionally, broadcast undo to others (not implemented for simplicity)
-});
-
-redoButton.addEventListener('click', () => {
-    if (redoStack.length === 0) return;
-    const action = redoStack.pop();
-    drawingData.push(action);
-    undoStack.push(action);
-    redrawCanvas();
-    // Optionally, broadcast redo to others (not implemented for simplicity)
-});
