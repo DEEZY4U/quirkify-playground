@@ -3,70 +3,279 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Your Boards</title>
+    <title>Your Boards - Quirkify</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
-            line-height: 1.6;
-        }
-        ul {
-            list-style: none;
+        /* General Reset and Fonts */
+        * {
+            margin: 0;
             padding: 0;
+            box-sizing: border-box;
         }
-        li {
-            margin-bottom: 10px;
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #141E30, #243B55);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
         }
-        a {
+
+        /* Branding */
+        .quirkify-brand {
+            position: absolute;
+            top: 20px;
+            left: 30px;
+            font-family: 'Pacifico', cursive;
+            font-size: 36px;
+            color: #FF6EC7;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px rgba(255, 110, 199, 0.7), 0 0 25px rgba(255, 110, 199, 0.5);
+            animation: flicker 2.5s infinite;
+        }
+
+        /* Flicker Animation */
+        @keyframes flicker {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% {
+                opacity: 1;
+            }
+            20%, 24%, 55% {
+                opacity: 0.5;
+            }
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 28px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+        }
+
+        /* Board List */
+        .board-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .board-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, background 0.3s ease;
+            text-align: center;
+        }
+
+        .board-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        .board-item a {
+            color: #FF6EC7;
             text-decoration: none;
-            color: #007BFF;
+            font-size: 18px;
+            font-weight: bold;
+            transition: color 0.3s ease;
         }
-        a:hover {
-            text-decoration: underline;
+
+        .board-item a:hover {
+            color: #E567AF;
         }
-        .form-section {
-            margin-top: 30px;
-            padding: 15px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            max-width: 400px;
+
+        /* Create Button */
+        .create-button {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
         }
-        .form-section input, .form-section textarea {
-            width: 100%;
-            margin-bottom: 10px;
-            padding: 8px;
-        }
-        .form-section button {
-            padding: 8px 16px;
-            background: #007BFF;
-            color: #fff;
+
+        .create-button button {
+            background: #FF6EC7;
+            color: white;
+            font-size: 16px;
+            padding: 12px 20px;
             border: none;
-            border-radius: 3px;
+            border-radius: 8px;
             cursor: pointer;
+            transition: background 0.3s ease, transform 0.2s ease;
         }
-        .form-section button:hover {
-            background: #0056b3;
+
+        .create-button button:hover {
+            background: #E567AF;
+            transform: scale(1.05);
+        }
+
+        /* Modal Popup */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            width: 90%;
+            max-width: 400px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -60%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        .modal h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #FF6EC7;
+        }
+
+        .modal form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .modal input,
+        .modal textarea {
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            color: white;
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: inset 0 0 5px rgba(255, 255, 255, 0.1);
+            transition: box-shadow 0.3s ease;
+        }
+
+        .modal input:focus,
+        .modal textarea:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(255, 110, 199, 0.8);
+        }
+
+        .modal button {
+            background: #FF6EC7;
+            color: white;
+            font-size: 16px;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s ease, transform 0.2s ease;
+        }
+
+        .modal button:hover {
+            background: #E567AF;
+            transform: scale(1.05);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            transition: transform 0.3s ease, color 0.3s ease;
+        }
+
+        .modal-close:hover {
+            transform: scale(1.2);
+            color: #FF6EC7;
+        }
+
+        /* Overlay */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 999;
+            animation: fadeInOverlay 0.5s ease;
+        }
+
+        @keyframes fadeInOverlay {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
         }
     </style>
 </head>
 <body>
+    <h1 class="quirkify-brand">Quirkify</h1>
     <h1>Your Boards</h1>
-    <ul>
+
+    <!-- Board List -->
+    <div class="board-list">
         {% for board in boards %}
-        <li>
+        <div class="board-item">
             <a href="/boards/{{ board.id }}/view">{{ board.title }}</a>
-        </li>
+        </div>
         {% else %}
         <p>You have no boards yet.</p>
         {% endfor %}
-    </ul>
-    <div class="form-section">
+    </div>
+
+    <!-- Create Button -->
+    <div class="create-button">
+        <button id="open-modal">Create New Board</button>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="modal">
+        <button class="modal-close" id="close-modal">&times;</button>
         <h2>Create New Board</h2>
         <form method="POST" action="/boards/create">
-            <input type="text" name="title" placeholder="Board Title" required />
+            <input type="text" name="title" placeholder="Board Title" required>
             <textarea name="content" placeholder="Board Description (optional)"></textarea>
             <button type="submit">Create Board</button>
         </form>
     </div>
+
+    <!-- Overlay -->
+    <div class="overlay" id="overlay"></div>
+
+    <script>
+        const modal = document.getElementById('modal');
+        const overlay = document.getElementById('overlay');
+        const openModalButton = document.getElementById('open-modal');
+        const closeModalButton = document.getElementById('close-modal');
+
+        openModalButton.addEventListener('click', () => {
+            modal.style.display = 'block';
+            overlay.style.display = 'block';
+        });
+
+        closeModalButton.addEventListener('click', () => {
+            modal.style.display = 'none';
+            overlay.style.display = 'none';
+        });
+
+        overlay.addEventListener('click', () => {
+            modal.style.display = 'none';
+            overlay.style.display = 'none';
+        });
+    </script>
 </body>
 </html>
