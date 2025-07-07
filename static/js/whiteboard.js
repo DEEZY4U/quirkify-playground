@@ -206,12 +206,18 @@ saveButton.addEventListener('click', () => {
         console.error('Board ID not found in URL.');
         return;
     }
+
+    if (drawingData.length === 0) {
+        console.warn('No drawing data to save.');
+        return;
+    }
+
     fetch(`/boards/${boardId}/data`, {
         method: 'PUT',
         headers: {
             'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ drawing_data: JSON.stringify(drawingData) })
+        body: JSON.stringify({ drawing_data: drawingData })
     })
         .then(response => response.json())
         .then(data => console.log('Save successful:', data))
@@ -232,12 +238,28 @@ function loadDrawingData() {
     })
         .then(response => response.json())
         .then(data => {
-            drawingData = JSON.parse(data.drawing_data || '[]');
-            undoStack = [...drawingData];
-            redoStack = [];
+            drawingData = data.drawing_data || '[]';
+            console.log('Loaded drawing data:', drawingData);
             redrawCanvas(); // Render the loaded drawing data
         })
         .catch(error => console.error('Error loading drawing data:', error));
+}
+
+// Redraw the canvas based on drawingData
+function redrawCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height); // Clear the canvas
+    drawingData.forEach(action => {
+        if (action.startX !== undefined && action.startY !== undefined && action.endX !== undefined && action.endY !== undefined) {
+            ctx.beginPath();
+            ctx.moveTo(action.startX, action.startY); // Move to the starting point
+            ctx.lineTo(action.endX, action.endY); // Draw to the ending point
+            ctx.strokeStyle = action.color || '#000000'; // Use the action's color or default to black
+            ctx.lineWidth = action.lineWidth || 2; // Use the action's line width or default to 2
+            ctx.stroke(); // Render the line
+        } else {
+            console.warn('Invalid action detected:', action);
+        }
+    });
 }
 
 // Eraser tool logic
@@ -271,6 +293,7 @@ canvas.addEventListener('mousemove', (e) => {
             color: ctx.strokeStyle,
             lineWidth: ctx.lineWidth
         };
+        drawingData.push(action);
         socket.emit('draw_line', action);
     }
     [lastX, lastY] = [currentX, currentY];

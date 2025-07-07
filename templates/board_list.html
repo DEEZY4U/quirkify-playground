@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Your Boards - Quirkify</title>
+    <title>Boards - Quirkify</title>
     <style>
         /* General Reset and Fonts */
         * {
@@ -44,77 +44,94 @@
             }
         }
 
-        h1 {
-            text-align: center;
-            margin-bottom: 20px;
-            font-size: 28px;
-            text-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
-        }
-
-        /* Board List */
-        .board-list {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-            gap: 20px;
-            padding: 20px;
-        }
-
-        .board-item {
-            background: rgba(255, 255, 255, 0.1);
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
-            transition: transform 0.3s ease, background 0.3s ease;
-            text-align: center;
-        }
-
-        .board-item:hover {
-            background: rgba(255, 255, 255, 0.2);
-            transform: scale(1.05);
-        }
-
-        .board-item a {
-            color: #FF6EC7;
-            text-decoration: none;
+        /* Improved Create Button */
+        .create-button {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #FF6EC7, #E567AF);
+            color: white;
             font-size: 18px;
             font-weight: bold;
-            transition: color 0.3s ease;
-        }
-
-        .board-item a:hover {
-            color: #E567AF;
-        }
-
-        /* Create Button */
-        .create-button {
-            display: flex;
-            justify-content: center;
-            margin-top: 20px;
-        }
-
-        .create-button button {
-            background: #FF6EC7;
-            color: white;
-            font-size: 16px;
-            padding: 12px 20px;
+            padding: 12px 25px;
             border: none;
-            border-radius: 8px;
+            border-radius: 50px;
             cursor: pointer;
-            transition: background 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 5px 15px rgba(255, 110, 199, 0.5);
+            transition: background 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
         }
 
-        .create-button button:hover {
-            background: #E567AF;
-            transform: scale(1.05);
+        .create-button:hover {
+            background: linear-gradient(135deg, #E567AF, #FF6EC7);
+            transform: scale(1.1);
+            box-shadow: 0 8px 20px rgba(255, 110, 199, 0.7);
+        }
+
+        .create-button i {
+            font-size: 20px;
+            margin-right: 8px;
+        }
+
+        /* Board Table */
+        .board-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 100px; /* Added spacing from the branding */
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .board-table th, .board-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .board-table th {
+            background: rgba(255, 255, 255, 0.1);
+            color: #FF6EC7;
+            font-size: 16px;
+            text-transform: uppercase;
+        }
+
+        .board-table td {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 14px;
+        }
+
+        .board-table td:first-child {
+            width: 50%; /* Increased space for the Name column */
+        }
+
+        .board-table tr:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .board-table td.actions {
+            text-align: center;
+            cursor: pointer;
+            color: #FF6EC7;
+            font-size: 20px;
+        }
+
+        .board-table td.actions:hover {
+            color: #E567AF;
         }
 
         /* Modal Popup */
         .modal {
             display: none;
+            opacity: 0;
             position: fixed;
             top: 50%;
             left: 50%;
-            transform: translate(-50%, -50%);
+            transform: translate(-50%, -50%) scale(0.9);
             background: rgba(0, 0, 0, 0.8);
             padding: 30px;
             border-radius: 12px;
@@ -122,18 +139,13 @@
             z-index: 1000;
             width: 90%;
             max-width: 400px;
-            animation: fadeIn 0.5s ease;
+            transition: opacity 2s ease, transform 2s ease; /* Smooth transition */
         }
 
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translate(-50%, -60%);
-            }
-            to {
-                opacity: 1;
-                transform: translate(-50%, -50%);
-            }
+        .modal.show {
+            display: block;
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
         }
 
         .modal h2 {
@@ -142,28 +154,9 @@
             color: #FF6EC7;
         }
 
-        .modal form {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        .modal input,
-        .modal textarea {
-            padding: 12px;
-            border-radius: 8px;
-            border: none;
-            font-size: 14px;
+        .modal p {
             color: white;
-            background: rgba(255, 255, 255, 0.2);
-            box-shadow: inset 0 0 5px rgba(255, 255, 255, 0.1);
-            transition: box-shadow 0.3s ease;
-        }
-
-        .modal input:focus,
-        .modal textarea:focus {
-            outline: none;
-            box-shadow: 0 0 10px rgba(255, 110, 199, 0.8);
+            margin-bottom: 10px;
         }
 
         .modal button {
@@ -202,6 +195,7 @@
         /* Overlay */
         .overlay {
             display: none;
+            opacity: 0;
             position: fixed;
             top: 0;
             left: 0;
@@ -209,73 +203,132 @@
             height: 100%;
             background: rgba(0, 0, 0, 0.7);
             z-index: 999;
-            animation: fadeInOverlay 0.5s ease;
+            transition: opacity 2s ease; /* Smooth transition */
         }
 
-        @keyframes fadeInOverlay {
-            from {
-                opacity: 0;
-            }
-            to {
-                opacity: 1;
-            }
+        .overlay.show {
+            display: block;
+            opacity: 1;
         }
     </style>
 </head>
 <body>
+    <!-- Branding -->
     <h1 class="quirkify-brand">Quirkify</h1>
-    <h1>Your Boards</h1>
-
-    <!-- Board List -->
-    <div class="board-list">
-        {% for board in boards %}
-        <div class="board-item">
-            <a href="/boards/{{ board.id }}/view">{{ board.title }}</a>
-        </div>
-        {% else %}
-        <p>You have no boards yet.</p>
-        {% endfor %}
-    </div>
 
     <!-- Create Button -->
-    <div class="create-button">
-        <button id="open-modal">Create New Board</button>
-    </div>
+    <button id="open-create-modal" class="create-button">
+        <i>+</i> New Board
+    </button>
 
-    <!-- Modal -->
-    <div class="modal" id="modal">
-        <button class="modal-close" id="close-modal">&times;</button>
+    <!-- Board Table -->
+    <table class="board-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Owner</th>
+                <th>Created At</th>
+                <th>Last Updated</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+    {% for board in boards %}
+    <tr data-content="{{ board.content }}">
+        <td>
+            <a href="/boards/{{ board.id }}/view" style="color: #FF6EC7; text-decoration: none;">
+                {{ board.title }}
+            </a>
+        </td>
+        <td>{{ board.user.username }}</td>
+        <td>{{ board.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td>{{ board.updated_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td class="actions" data-board-id="{{ board.id }}">...</td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="5">You have no boards yet.</td>
+    </tr>
+    {% endfor %}
+</tbody>
+    </table>
+
+    <!-- Create Modal -->
+    <div class="modal" id="create-modal">
+        <button class="modal-close" id="close-create-modal">&times;</button>
         <h2>Create New Board</h2>
         <form method="POST" action="/boards/create">
-            <input type="text" name="title" placeholder="Board Title" required>
-            <textarea name="content" placeholder="Board Description (optional)"></textarea>
-            <button type="submit">Create Board</button>
+            <div style="margin-bottom: 15px;">
+                <label for="title" style="display: block; color: white; margin-bottom: 5px;">Board Name</label>
+                <input type="text" id="title" name="title" placeholder="Enter board name" required style="width: 100%; padding: 10px; border-radius: 5px; border: none;">
+            </div>
+            <div>
+                <label for="content" style="display: block; color: white; margin-bottom: 5px;">Board Content</label>
+                <textarea id="content" name="content" placeholder="Enter board content (optional)" rows="5" style="width: 100%; padding: 10px; border-radius: 5px; border: none;"></textarea>
+            </div>
+            <button type="submit" style="margin-top: 15px; background: #FF6EC7; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">Create Board</button>
         </form>
+    </div>
+
+    <!-- Board Details Modal -->
+    <div class="modal" id="details-modal">
+        <button class="modal-close" id="close-details-modal">&times;</button>
+        <h2>Board Details</h2>
+        <p><strong>Name:</strong> <span id="modal-title"></span></p>
+        <p><strong>Owner:</strong> <span id="modal-owner"></span></p>
+        <p><strong>Content:</strong> <span id="modal-content"></span></p>
+        <p><strong>Created At:</strong> <span id="modal-created"></span></p>
+        <p><strong>Last Updated:</strong> <span id="modal-updated"></span></p>
     </div>
 
     <!-- Overlay -->
     <div class="overlay" id="overlay"></div>
 
     <script>
-        const modal = document.getElementById('modal');
+        const createModal = document.getElementById('create-modal');
+        const detailsModal = document.getElementById('details-modal');
         const overlay = document.getElementById('overlay');
-        const openModalButton = document.getElementById('open-modal');
-        const closeModalButton = document.getElementById('close-modal');
+        const openCreateModalButton = document.getElementById('open-create-modal');
+        const closeCreateModalButton = document.getElementById('close-create-modal');
+        const closeDetailsModalButton = document.getElementById('close-details-modal');
+        const actions = document.querySelectorAll('.actions');
 
-        openModalButton.addEventListener('click', () => {
-            modal.style.display = 'block';
-            overlay.style.display = 'block';
+        // Open Create Modal
+        openCreateModalButton.addEventListener('click', () => {
+            createModal.classList.add('show');
+            overlay.classList.add('show');
         });
 
-        closeModalButton.addEventListener('click', () => {
-            modal.style.display = 'none';
-            overlay.style.display = 'none';
+        // Open Board Details Modal
+        actions.forEach(action => {
+            action.addEventListener('click', () => {
+                const boardRow = action.closest('tr');
+                const title = boardRow.children[0].textContent;
+                const owner = boardRow.children[1].textContent;
+                const created = boardRow.children[2].textContent;
+                const updated = boardRow.children[3].textContent;
+
+                document.getElementById('modal-title').textContent = title;
+                document.getElementById('modal-owner').textContent = owner;
+                document.getElementById('modal-content').textContent = boardRow.dataset.content || 'No content available';
+                document.getElementById('modal-created').textContent = created;
+                document.getElementById('modal-updated').textContent = updated;
+
+                detailsModal.classList.add('show');
+                overlay.classList.add('show');
+            });
         });
 
-        overlay.addEventListener('click', () => {
-            modal.style.display = 'none';
-            overlay.style.display = 'none';
-        });
+        // Close Modals
+        closeCreateModalButton.addEventListener('click', closeModal);
+        closeDetailsModalButton.addEventListener('click', closeModal);
+        overlay.addEventListener('click', closeModal);
+
+        function closeModal() {
+            createModal.classList.remove('show');
+            detailsModal.classList.remove('show');
+            overlay.classList.remove('show');
+        }
     </script>
 </body>
 </html>
