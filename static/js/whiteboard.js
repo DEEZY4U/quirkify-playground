@@ -45,15 +45,8 @@ let lastX = 0;
 let lastY = 0;
 let drawingData = []; // Stores drawing actions for saving and reloading
 
-// Undo/Redo stacks
-let undoStack = [];
-let redoStack = [];
-
 // Maintain a mapping of actions to users
 let userActions = {}; // { userId: [action1, action2, ...] }
-
-// Maintain separate undo/redo stacks for each user
-let userUndoRedoStacks = {}; // { userId: { undoStack: [], redoStack: [] } }
 
 // Set the initial drawing styles
 ctx.strokeStyle = colorPicker.value; // Default stroke color
@@ -110,10 +103,11 @@ canvas.addEventListener('mousemove', (e) => {
         color: ctx.strokeStyle,
         lineWidth: ctx.lineWidth
     };
-    pushDrawingAction(action, socket.id);
+    // pushDrawingAction(action, socket.id);
 
     // Emit the drawing action to other connected clients
     socket.emit('draw_line', action);
+    drawingData.push(action)
 
     [lastX, lastY] = [currentX, currentY];
 });
@@ -200,8 +194,6 @@ function getBoardIdFromPath() {
 // Save the drawing data to the server for persistence
 saveButton.addEventListener('click', () => {
     const boardId = getBoardIdFromPath();
-    console.log('Current pathname:', window.location.pathname);
-    console.log('Extracted boardId:', boardId);
     if (!boardId) {
         console.error('Board ID not found in URL.');
         return;
@@ -220,25 +212,36 @@ saveButton.addEventListener('click', () => {
         body: JSON.stringify({ drawing_data: drawingData })
     })
         .then(response => response.json())
-        .then(data => console.log('Save successful:', data))
-        .catch(error => console.error('Error saving drawing data:', error));
+        .then(data => {
+            if (data.message) {
+                console.log('Save successful:', data.message);
+                alert('Canvas saved successfully!');
+            } else {
+                console.error('Save failed:', data.error);
+                alert('Failed to save canvas.');
+            }
+        })
+        .catch(error => {
+            console.error('Error saving drawing data:', error);
+            alert('An error occurred while saving.');
+        });
 });
+
 
 // Load the drawing data from the server when the page loads
 function loadDrawingData() {
     const boardId = getBoardIdFromPath();
-    console.log('Current pathname:', window.location.pathname);
-    console.log('Extracted boardId:', boardId);
     if (!boardId) {
         console.error('Board ID not found in URL.');
         return;
     }
+
     fetch(`/boards/${boardId}/data`, {
         method: 'GET'
     })
         .then(response => response.json())
         .then(data => {
-            drawingData = data.drawing_data || '[]';
+            drawingData = data.drawing_data || [];
             console.log('Loaded drawing data:', drawingData);
             redrawCanvas(); // Render the loaded drawing data
         })
@@ -247,15 +250,29 @@ function loadDrawingData() {
 
 // Redraw the canvas based on drawingData
 function redrawCanvas() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height); // Clear the canvas
+    // Clear the canvas before redrawing
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Iterate through the drawingData array and render each action
     drawingData.forEach(action => {
-        if (action.startX !== undefined && action.startY !== undefined && action.endX !== undefined && action.endY !== undefined) {
+        // Validate the action structure
+        if (
+            action.startX !== undefined &&
+            action.startY !== undefined &&
+            action.endX !== undefined &&
+            action.endY !== undefined &&
+            action.color !== undefined &&
+            action.lineWidth !== undefined
+        ) {
+            // Set the stroke style and line width
+            ctx.strokeStyle = action.color;
+            ctx.lineWidth = action.lineWidth;
+
+            // Draw the line
             ctx.beginPath();
-            ctx.moveTo(action.startX, action.startY); // Move to the starting point
-            ctx.lineTo(action.endX, action.endY); // Draw to the ending point
-            ctx.strokeStyle = action.color || '#000000'; // Use the action's color or default to black
-            ctx.lineWidth = action.lineWidth || 2; // Use the action's line width or default to 2
-            ctx.stroke(); // Render the line
+            ctx.moveTo(action.startX, action.startY);
+            ctx.lineTo(action.endX, action.endY);
+            ctx.stroke();
         } else {
             console.warn('Invalid action detected:', action);
         }
