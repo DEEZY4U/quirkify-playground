@@ -7,27 +7,27 @@
     <meta name="current-username" content="{{ current_user.username }}">
     <style>
         html, body {
-            height: 100%;
-            width: 100%;
-            margin: 0;
-            padding: 0;
-        }
-        body {
-            font-family: Arial, sans-serif;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            background: #f5f6fa;
-        }
+        height: 100%;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+    body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        background: linear-gradient(135deg, #141E30, #243B55); /* Updated background */
+    }
 
         /* Top Section (12%) */
         .top-bar {
             height: auto;
-            min-height: 60px;
+            min-height: 80px;
             display: flex;
             flex-direction: column;
             padding: 12px 2%;
-            background: #fff;
+            background: linear-gradient(135deg, #141E30, #243B55);
             border-bottom: 1px solid #e0e0e0;
             box-sizing: border-box;
         }
@@ -41,9 +41,11 @@
 
         /* First Row - Board Title and Access Controls */
         .board-title {
+            padding-left: 10px;
             font-size: 1.5em;
             font-weight: bold;
             margin: 0 18px 0 0;
+            color: #FF6EC7;
             white-space: nowrap;
         }
 
@@ -104,7 +106,11 @@
         .toolbar input[type="color"],
         .toolbar input[type="range"] {
             margin-right: 10px;
+            /* margin-right: 10px; */
+    border: 2px solid #FF6EC7; /* Changed border color to pink */
+    border-radius: 5px; 
         }
+        
 
         .toolbar button {
             padding: 6px 12px;
