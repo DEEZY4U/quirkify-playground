@@ -152,44 +152,70 @@
             padding: 10px; /* Add padding inside the canvas */
         }
 
-        #chat-container {
-            width: 22%; /* Chat container width */
-            background: #fff;
-            border-radius: 16px; /* Rounded corners */
-            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1), 0 1.5px 4px rgba(0, 0, 0, 0.08);
-            border: 1px solid #e0e0e0;
-            display: flex;
-            flex-direction: column;
-            height: 96.5%; /* Full height matching the canvas */
-            padding: 10px; /* Add padding inside the chat container */
-        }
+        /* Background color for chat container */
+#chat-container {
+    width: 22%; /* Chat container width */
+    background: #1E2A38; /* Updated background color */
+    border-radius: 16px; /* Rounded corners */
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1), 0 1.5px 4px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e0e0e0;
+    display: flex;
+    flex-direction: column;
+    height: 96.5%; /* Full height matching the canvas */
+    padding: 10px; /* Add padding inside the chat container */
+}
 
-        #chat-messages {
-            flex: 1;
-            overflow-y: auto; /* Enable scrolling for messages */
-            box-sizing: border-box;
-        }
+/* Text color for user messages */
+#chat-messages {
+    flex: 1;
+    overflow-y: auto; /* Enable scrolling for messages */
+    box-sizing: border-box;
+    color: #FF6EC7; /* Updated text color for user messages */
+}
 
-        #chat-form {
-            display: flex;
-            padding: 10px 0;
-            border-top: 1px solid #eee;
-            background: #fafafa;
-        }
+        /* Chat Form */
+#chat-form {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    border-top: 1px solid #FF6EC7; /* Pink border for separation */
+    background: #1E2A38; /* Match chat container background */
+    border-radius: 0 0 16px 16px; /* Rounded corners at the bottom */
+}
 
-        #chat-input {
-            flex: 1;
-            padding: 8px;
-        }
+/* Chat Input Field */
+#chat-input {
+    flex: 1;
+    padding: 10px;
+    border: 2px solid #FF6EC7; /* Pink border */
+    border-radius: 8px; /* Rounded corners */
+    background: #141E30; /* Dark background for input */
+    color: #FF6EC7; /* Pink text color */
+    font-size: 1em;
+    outline: none; /* Remove default outline */
+}
 
-        #send-button {
-            padding: 8px 16px;
-            background: #007BFF;
-            color: #fff;
-            border: none;
-            cursor: pointer;
-            border-radius: 3px;
-        }
+/* Send Button (Icon) */
+#send-button {
+    padding: 10px;
+    background: none; /* Transparent background */
+    border: none; /* Remove border */
+    cursor: pointer;
+    color: #FF6EC7; /* Pink color for the icon */
+    font-size: 1.5em; /* Larger icon size */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#send-button:hover {
+    color: #FF9ED3; /* Slightly lighter pink on hover */
+}
+
+/* Icon Styling */
+#send-button i {
+    font-size: 1.5em; /* Adjust icon size */
+}
 
         /* Responsive Design */
         @media (max-width: 900px) {
@@ -210,6 +236,39 @@
                 border-radius: 16px;
             }
         }
+
+        .message-card {
+    width: 90%; /* Fit the card inside the container */
+    margin: 10px 0;
+    padding: 10px;
+    border-radius: 8px;
+    background-color: #2c4137; /* Dark background */
+    color: #FF6EC7; /* Pink text */
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    word-wrap: break-word; /* Break long words to fit inside the card */
+    overflow-wrap: break-word; /* Ensure text doesn't overflow */
+    border: 2px solid #FF6EC7; /* Add a pink border to outline the card */
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9em;
+    margin-bottom: 5px;
+}
+
+.sender-name {
+    font-weight: bold;
+}
+
+.timestamp {
+    font-size: 0.8em;
+    color: #ccc;
+}
+
+.card-body {
+    font-size: 1em;
+}
     </style>
 </head>
 <body>
@@ -245,14 +304,17 @@
         <div id="chat-container">
             <div id="chat-messages"></div>
             <form id="chat-form">
-                <input type="text" id="chat-input" placeholder="Type a message..." required>
-                <button type="submit" id="send-button">Send</button>
-            </form>
+    <input type="text" id="chat-input" placeholder="Type a message..." required>
+    <button type="submit" id="send-button">
+        <i class="fas fa-paper-plane"></i> <!-- Font Awesome send icon -->
+    </button>
+</form>
         </div>
     </div>
 
     <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <script src="/static/js/whiteboard.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
     <script>
     // Use the socket from whiteboard.js for all board presence logic
     // (Do not create a new socket here)

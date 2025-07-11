@@ -147,11 +147,52 @@ const chatInput = document.getElementById('chat-input');
 
 // Listen for new chat messages from the server
 socket.on('chat_message', (data) => {
-    // Only display messages for the current board
     const boardId = getBoardIdFromPath();
     if (data.boardId && data.boardId !== boardId) return;
+
     const messageElement = document.createElement('div');
-    messageElement.textContent = `[${data.timestamp}] ${data.username}: ${data.message}`;
+    messageElement.classList.add('message-card');
+
+    const cardHeader = document.createElement('div');
+    cardHeader.classList.add('card-header');
+
+    const senderName = document.createElement('span');
+    senderName.classList.add('sender-name');
+    senderName.textContent = data.username === getCurrentUsername() ? 'You' : data.username;
+
+    const timestamp = document.createElement('span');
+    timestamp.classList.add('timestamp');
+
+    // Handle timestamp logic
+    let date;
+    try {
+        date = new Date(data.timestamp); // Attempt to parse the timestamp
+        if (isNaN(date.getTime())) {
+            throw new Error('Invalid timestamp'); // Fallback if timestamp is invalid
+        }
+    } catch (error) {
+        date = new Date(); // Use current time as fallback
+    }
+
+    // Format as HH:MM
+    const hours = date.getHours();
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    timestamp.textContent = `${hours}:${minutes}`;
+
+    const cardBody = document.createElement('div');
+    cardBody.classList.add('card-body');
+
+    const messageText = document.createElement('span');
+    messageText.classList.add('message-text');
+    messageText.textContent = data.message;
+
+    cardHeader.appendChild(senderName);
+    cardHeader.appendChild(timestamp);
+    cardBody.appendChild(messageText);
+
+    messageElement.appendChild(cardHeader);
+    messageElement.appendChild(cardBody);
+
     chatMessages.appendChild(messageElement);
     chatMessages.scrollTop = chatMessages.scrollHeight; // Auto-scroll to the latest message
 });
