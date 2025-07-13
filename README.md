@@ -100,7 +100,7 @@ real_time_whiteboard/
 ### 1. Setup & Installation
 
 ```bash
-git clone https://github.com/yourusername/real_time_whiteboard.git
+git clone https://github.com/oops-aman/real_time_whiteboard.git
 cd real_time_whiteboard
 python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
@@ -168,12 +168,6 @@ The app will be available at [http://127.0.0.1:5000](http://127.0.0.1:5000).
 - **Socket.IO Connection Issues:** Ensure the backend is running and CORS is configured.
 - **Database Errors:** Run migrations and check your SQLite file permissions.
 - **Board Not Found:** Make sure you have access to the board or it exists.
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
 
 ---
 
