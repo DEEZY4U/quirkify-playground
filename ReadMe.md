@@ -1,6 +1,6 @@
 # Quirkify: Real-Time Collaborative Whiteboard
 
-![Quirkify Logo](https://img.shields.io/badge/Quirkify-Real--Time%20Whiteboard-FF6EC7?style=for-the-badge&logo=sketch&logoColor=white)
+![Quirkify Logo](https://img.shields.io/badge/Quirkify-Real--Time%20Whiteboard-FF8EC7?style=for-the-badge&logo=medibangpaint&logoColor=pink)
 
 Welcome to **Quirkify**, a modern, real-time collaborative whiteboard application built with Flask, Flask-SocketIO, and SQLAlchemy. Quirkify enables users to create, share, and collaborate on digital whiteboards with live chat, drawing, and board management features—all wrapped in a beautiful, responsive UI.
 
